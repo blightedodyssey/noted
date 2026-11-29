@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+/* Waifer-inspired high-contrast dark palette. Swap themes by overriding these vars. */
+:root {
+  --noted-bg: #07070a;
+  --noted-surface: #101016;
+  --noted-surface-2: #181821;
+  --noted-surface-3: #22222e;
+  --noted-border: #2e2e3d;
+  --noted-text: #f5f5f8;
+  --noted-muted: #9b9bb0;
+  --noted-accent: #ff4f8b;
+  --noted-accent-ink: #12020a;
+  --noted-accent-2: #4fe3ff;
+  --noted-success: #4ade80;
+  --noted-danger: #ff5a5a;
+  --noted-radius: 14px;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --noted-bg: #f3f3f6;
+  --noted-surface: #ffffff;
+  --noted-surface-2: #f0f0f4;
+  --noted-surface-3: #e4e4ec;
+  --noted-border: #cfcfdb;
+  --noted-text: #0c0c12;
+  --noted-muted: #55556a;
+  --noted-accent: #d6185a;
+  --noted-accent-ink: #ffffff;
+  --noted-accent-2: #0077a8;
+  --noted-success: #15803d;
+  --noted-danger: #c81e1e;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--noted-bg);
+  --color-surface: var(--noted-surface);
+  --color-surface-2: var(--noted-surface-2);
+  --color-surface-3: var(--noted-surface-3);
+  --color-line: var(--noted-border);
+  --color-ink: var(--noted-text);
+  --color-muted: var(--noted-muted);
+  --color-accent: var(--noted-accent);
+  --color-accent-ink: var(--noted-accent-ink);
+  --color-accent-2: var(--noted-accent-2);
+  --color-success: var(--noted-success);
+  --color-danger: var(--noted-danger);
+  --radius-card: var(--noted-radius);
+  --font-sans: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+}
+
+html, body, #root { height: 100%; }
+body { background: var(--noted-bg); color: var(--noted-text); font-family: var(--font-sans); }
+:focus-visible { outline: 2px solid var(--noted-accent-2); outline-offset: 2px; }
+
+@utility card { @apply rounded-card border border-line bg-surface; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40; }
+@utility btn-primary { @apply btn bg-accent text-accent-ink hover:brightness-110; }
+@utility btn-ghost { @apply btn border border-line bg-surface-2 text-ink hover:bg-surface-3; }
+@utility btn-danger { @apply btn border border-danger/50 text-danger hover:bg-danger/10; }
+@utility field { @apply w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent-2 focus:outline-none; }
