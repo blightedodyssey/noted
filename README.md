@@ -1,0 +1,94 @@
+# noted!
+
+Local-first video notes. Paste a YouTube link (or drop an audio/video/caption file) and get a timestamped transcript, an AI summary and chat from your own local model, plus one-click Markdown export into your Obsidian inbox.
+
+No accounts, no telemetry, no cloud. Everything runs on `127.0.0.1`.
+
+## How it works
+
+| Tier | Source | Cost |
+| --- | --- | --- |
+| 1 | `youtube-transcript-api` (official/auto captions) | seconds, no GPU |
+| 2 | `yt-dlp` subtitles/auto-captions (works for many non-YouTube sites) | seconds, no GPU |
+| 3 | `yt-dlp` audio download + **WhisperX** speech-to-text | minutes, GPU recommended |
+
+- **Background tasks** run in a worker thread and are stored in SQLite, so closing the browser tab doesn't stop them. Reopening the page picks the task back up.
+- **Cancel** stops the active tier cooperatively: it aborts in-flight yt-dlp downloads and stops between WhisperX chunks.
+- **Checkpoints**: Tier 3 transcribes in 10-minute windows and saves progress after each one. A cancelled task, a crash or a restart resumes from the last checkpoint instead of starting over.
+- **WhisperX** loads lazily on the first Tier 3 job (`medium`, `float16` on CUDA, `int8` on CPU). It unloads after 5 idle minutes (`torch.cuda.empty_cache()`). If it runs out of VRAM, it retries automatically with `medium → small → base`.
+
+## Setup
+
+Requirements: Python 3.11+, Node 20+. Tier 3 additionally needs `ffmpeg` on `PATH`.
+
+```bash
+# backend
+python -m venv venv
+venv/Scripts/activate          # Windows; use `source venv/bin/activate` on macOS/Linux
+pip install -r requirements-dev.txt
+
+# optional: Tier 3 speech-to-text (install a CUDA build of torch first for GPU use)
+pip install -r requirements-whisper.txt
+
+# frontend
+cd frontend
+npm install
+npm run build                  # the backend serves frontend/dist at http://127.0.0.1:8000
+cd ..
+
+python -m backend.main         # → http://127.0.0.1:8000
+```
+
+For frontend development with hot reload, run `npm run dev` in `frontend/` (http://127.0.0.1:5173). It proxies `/api` to the backend.
+
+> WhisperX and torch wheels can lag behind the newest Python release. If `pip install -r requirements-whisper.txt` fails, use a Python 3.11/3.12 venv. Tiers 1–2 work without it.
+
+## Configuration
+
+Everything is set through environment variables. All of them are optional; see [`.env.example`](.env.example) for the full list with defaults.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `NOTED_API_KEY` | *(unset)* | When set, all `/api` routes except `/api/health` require the `X-API-Key` header (or `Authorization: Bearer …`). Enter it in the UI under **API key**. |
+| `NOTED_OBSIDIAN_INBOX` | `./exports` | Folder that Markdown exports are written to, e.g. your vault's inbox. |
+| `NOTED_LLM_BASE_URL` | `http://127.0.0.1:18434/v1` | Any OpenAI-compatible server (llama.cpp, Ollama, LM Studio, vLLM, a local router…). |
+| `NOTED_LLM_MODEL` / `NOTED_LLM_API_KEY` | `local` / *(unset)* | Model name and bearer key sent to that server. |
+| `NOTED_WHISPER_MODEL` | `medium` | Starting WhisperX model; downgrades on OOM. |
+| `NOTED_WHISPER_IDLE_SECONDS` | `300` | Idle time before WhisperX is unloaded from VRAM. |
+| `NOTED_CHECKPOINT_SECONDS` | `600` | Tier 3 chunk / checkpoint size. |
+| `NOTED_HOST` / `NOTED_PORT` | `127.0.0.1` / `8000` | Bind address. |
+| `NOTED_DATA_DIR` / `NOTED_DB_PATH` | `./data` / `./data/noted.sqlite` | SQLite database, uploads and temporary audio. |
+
+## Security notes
+
+- Binds to `127.0.0.1` by default. Zero-auth is intended for a single local user.
+- A `TrustedHost` check (`NOTED_ALLOWED_HOSTS`) blocks DNS-rebinding attacks from web pages.
+- If you bind to another interface, **set `NOTED_API_KEY`** and add the host name to `NOTED_ALLOWED_HOSTS`.
+- Only `http(s)` URLs are accepted. Uploads are size-capped (`NOTED_MAX_UPLOAD_MB`), extension-checked and stored under random names. Exports can't escape the export folder.
+- Deleting a task is a soft delete (`deleted = 1`); the row stays in SQLite.
+
+## API
+
+| Method | Path | |
+| --- | --- | --- |
+| `GET` | `/api/health` | status (always open) |
+| `GET/POST` | `/api/tasks` | list / ingest `{ "url": "…" }` |
+| `POST` | `/api/tasks/upload` | multipart `file` (audio/video or `.vtt`/`.srt`) |
+| `GET/DELETE` | `/api/tasks/{id}` | fetch / soft-delete |
+| `POST` | `/api/tasks/{id}/cancel` · `/retry` | cancel / resume from checkpoint |
+| `POST` | `/api/tasks/{id}/summary` | generate summary |
+| `GET/POST` | `/api/tasks/{id}/chat` | history / ask `{ "question": "…" }` |
+| `POST` | `/api/tasks/{id}/export` | write Markdown to `NOTED_OBSIDIAN_INBOX` |
+
+## Development
+
+```bash
+python -m pytest                 # backend tests (no network, no GPU needed)
+cd frontend && npm run lint && npm run build
+```
+
+Theming: every colour is a CSS custom property (`--noted-surface`, `--noted-accent`, …) in `frontend/src/index.css`. Override them under a `[data-theme="…"]` selector to add a theme.
+
+## License
+
+[MIT](LICENSE)

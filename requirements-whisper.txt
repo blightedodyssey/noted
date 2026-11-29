@@ -1,0 +1,4 @@
+# Optional Tier 3 (speech-to-text) for videos without captions.
+# Needs ffmpeg on PATH. Install a CUDA build of torch first for GPU use:
+#   https://pytorch.org/get-started/locally/
+whisperx>=3.1
