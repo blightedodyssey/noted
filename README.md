@@ -19,16 +19,22 @@ No accounts, no telemetry, no cloud. Everything runs on `127.0.0.1`.
 
 ## Setup
 
-Requirements: Python 3.11+, Node 20+. Tier 3 additionally needs `ffmpeg` on `PATH`.
+Requirements: **Python 3.12** (recommended), Node 20+. Tier 3 additionally needs `ffmpeg` on `PATH`.
+
+Use Python 3.12: WhisperX and torch don't yet publish wheels for the newest Python releases. Tiers 1–2 run on 3.11+, but a 3.12 venv covers all three tiers.
 
 ```bash
 # backend
-python -m venv venv
-venv/Scripts/activate          # Windows; use `source venv/bin/activate` on macOS/Linux
+py -3.12 -m venv .venv         # macOS/Linux: python3.12 -m venv .venv
+.venv/Scripts/activate         # macOS/Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt
 
-# optional: Tier 3 speech-to-text (install a CUDA build of torch first for GPU use)
+# optional: Tier 3 speech-to-text
 pip install -r requirements-whisper.txt
+# WhisperX installs a CPU-only torch; for an NVIDIA GPU, swap in the matching CUDA build:
+pip install --force-reinstall torch==2.8.0 torchaudio==2.8.0 torchvision==0.23.0 \
+    --index-url https://download.pytorch.org/whl/cu128
+python -c "import torch; print(torch.cuda.is_available())"   # expect True
 
 # frontend
 cd frontend
@@ -41,7 +47,7 @@ python -m backend.main         # → http://127.0.0.1:8000
 
 For frontend development with hot reload, run `npm run dev` in `frontend/` (http://127.0.0.1:5173). It proxies `/api` to the backend.
 
-> WhisperX and torch wheels can lag behind the newest Python release. If `pip install -r requirements-whisper.txt` fails, use a Python 3.11/3.12 venv. Tiers 1–2 work without it.
+> The torch versions above match WhisperX 3.8. If `pip` reports a different torch requirement, use that version with the same `cu128` index.
 
 ## Configuration
 
