@@ -4,6 +4,17 @@ Local-first video notes. Paste a YouTube link (or drop an audio/video/caption fi
 
 No accounts, no telemetry, no cloud. Everything runs on `127.0.0.1`.
 
+## Download (Windows)
+
+**[Download Latest Release](https://github.com/blightedodyssey/noted/releases/latest)**
+
+1. Download `noted-windows-x64.zip` and extract it anywhere.
+2. Run `noted\noted.exe`. Your browser opens the app at `http://127.0.0.1:<port>`.
+
+No Python, Node or build step needed. Tiers 1 and 2 work out of the box. Data lives next to the exe: `noted\data\` (database) and `noted\exports\` (Markdown). Close the console window or press Ctrl+C to stop the server. Starting `noted.exe` again while it is running just reopens the browser tab.
+
+The packaged app does not include Tier 3 (WhisperX). See [Optional: Tier 3 speech-to-text](#optional-tier-3-speech-to-text) for the source setup.
+
 ## How it works
 
 | Tier | Source | Cost |
@@ -48,6 +59,22 @@ python -m backend.main         # → http://127.0.0.1:8000
 For frontend development with hot reload, run `npm run dev` in `frontend/` (http://127.0.0.1:5173). It proxies `/api` to the backend.
 
 > The torch versions above match WhisperX 3.8. If `pip` reports a different torch requirement, use that version with the same `cu128` index.
+
+### Optional: Tier 3 speech-to-text
+
+Tier 3 needs WhisperX, which is not in the packaged `noted.exe` (torch is several GB). Use the source setup above, then run `python -m backend.launcher` instead of `backend.main`. That starts the same server and opens the browser, like the exe does. Without WhisperX, a video with no captions fails with a message saying so; Tiers 1 and 2 are unaffected.
+
+### Build the Windows exe yourself
+
+```powershell
+py -3.12 -m venv build-venv
+build-venv\Scripts\activate
+pip install -r requirements.txt pyinstaller==6.22.3
+cd frontend; npm ci; npm run build; cd ..
+pyinstaller --noconfirm noted.spec      # → dist\noted\noted.exe
+```
+
+Releases are built the same way by [`.github/workflows/release.yml`](.github/workflows/release.yml) when a `v*` tag is pushed.
 
 ## Configuration
 

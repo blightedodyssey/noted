@@ -20,13 +20,14 @@ from .db import Database
 from .export import export_markdown
 from .extractor import CAPTION_EXTS, Extractor
 from .llm import LLMClient, LLMError
+from .paths import bundle_root
 from .whisper import WhisperManager
 from .worker import TaskRunner
 
 log = logging.getLogger("noted")
 
 MEDIA_EXTS = {".mp3", ".m4a", ".wav", ".flac", ".ogg", ".opus", ".webm", ".mp4", ".mkv", ".mov", ".aac"}
-FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+FRONTEND_DIST = bundle_root() / "frontend" / "dist"
 
 
 class IngestUrl(BaseModel):

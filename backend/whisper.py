@@ -25,21 +25,25 @@ def default_device() -> tuple[str, str]:
     return "cpu", "int8"
 
 
-def default_loader(name: str, device: str, compute_type: str) -> Any:
+def _require_whisperx() -> Any:
     try:
         import whisperx
-    except ImportError as exc:  # pragma: no cover - depends on optional extra
+    except ImportError as exc:  # optional extra: absent in noted.exe and base installs
         raise RuntimeError(
-            "No captions found and WhisperX is not installed. "
-            "Install it with: pip install -r requirements-whisper.txt"
+            "No captions found and WhisperX is not installed, so speech-to-text is unavailable. "
+            "Source installs: pip install -r requirements-whisper.txt. "
+            "Packaged noted.exe: see the README section on optional WhisperX setup."
         ) from exc
+    return whisperx
+
+
+def default_loader(name: str, device: str, compute_type: str) -> Any:
+    whisperx = _require_whisperx()
     return whisperx.load_model(name, device=device, compute_type=compute_type)
 
 
 def default_audio_loader(path: str) -> Any:
-    import whisperx
-
-    return whisperx.load_audio(path)
+    return _require_whisperx().load_audio(path)
 
 
 def free_vram() -> None:
